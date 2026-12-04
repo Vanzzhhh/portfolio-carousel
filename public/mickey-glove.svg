@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 44 44" fill="none">
+  <defs>
+    <filter id="mickey-shadow" x="-30%" y="-30%" width="170%" height="170%">
+      <feDropShadow dx="1.5" dy="2.5" stdDeviation="2" flood-color="rgba(0, 0, 0, 0.35)"/>
+    </filter>
+  </defs>
+  <!-- Hand tilted naturally so index fingertip points directly to top-left (hotspot ~ 5, 2) -->
+  <g filter="url(#mickey-shadow)" transform="translate(-6, -1) rotate(-18 18 18)">
+    <!-- Wrist Cuff (puffy rolled cartoon collar) -->
+    <path d="M 12 32 C 8 32, 6 37, 11 38 C 17 39, 27 39, 32 38 C 37 37, 35 32, 31 32 C 26 32.8, 17 32.8, 12 32 Z" 
+          fill="#ffffff" stroke="#111111" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    
+    <!-- Glove Hand Body (Pointing Index, Curled Knuckles, Spread Thumb) -->
+    <path d="
+      M 16 32
+      C 13 27, 8.5 22.5, 5.5 17.5
+      C 4 14.5, 6 12, 8.8 12.2
+      C 11.2 12.5, 13 14.5, 14 16.5
+      L 14 5.5
+      C 14 2, 19 2, 19 5.5
+      L 19 14.5
+      C 20 13.5, 22 13, 24 14
+      C 26 15, 25.5 18, 25 19
+      C 26.5 18, 28.5 18.5, 29 20.5
+      C 29.5 22.5, 28.5 24.5, 27.5 25.5
+      C 29 25, 30.5 25.5, 30.8 27.5
+      C 31 29.8, 28.5 31.5, 25.5 32.5
+      Z
+    " fill="#ffffff" stroke="#111111" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- 3 Classic Black Dart Seam Lines on back of glove -->
+    <path d="M 17.5 21 L 17 27" stroke="#111111" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M 21.8 20 L 21.5 27.8" stroke="#111111" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M 26 21.2 L 25.5 27.2" stroke="#111111" stroke-width="2.2" stroke-linecap="round"/>
+  </g>
+</svg>

@@ -1,5 +1,19 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import {
+  Figma,
+  PenTool,
+  Image as ImageIcon,
+  Film,
+  Box,
+  Gamepad2,
+  Sparkles,
+  Code2,
+  Palette,
+  Github,
+  Terminal,
+  Cpu,
+} from 'lucide-react';
 import StickerPeel from './components/StickerPeel';
 
 // --- Fixed Material Symbols Link ---
@@ -454,7 +468,7 @@ const InteractiveGrid = () => {
     <canvas
       ref={canvasRef}
       className="fixed inset-0 z-0 pointer-events-none" 
-      style={{ background: '#ffffff' }}
+      style={{ background: 'transparent' }}
     />
   );
 };
@@ -805,10 +819,10 @@ const HoloHighlightOverlay = ({ tilt, active = true }) => {
 const CustomStyles = () => (
   <style>
     {`
-      @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=UnifrakturMaguntia&family=Urbanist:wght@800;900&display=swap');
+      @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=UnifrakturMaguntia&family=Urbanist:wght@800;900&display=swap');
       
       /* Globally relaxed letter spacing (+50%) */
-      body, button, nav, p, .urbanist-text {
+      body, button, nav, p:not(.about-prose), .urbanist-text {
         font-family: 'Urbanist', sans-serif !important;
         font-weight: 900 !important;
         letter-spacing: -0.04em !important;
@@ -820,6 +834,14 @@ const CustomStyles = () => (
         font-family: 'Manrope', sans-serif !important;
         font-weight: 800 !important;
         letter-spacing: -0.025em !important;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      /* Clean editorial readability for About Me prose and lists */
+      .about-prose {
+        font-family: 'Manrope', sans-serif !important;
+        font-weight: 500 !important;
+        letter-spacing: -0.015em !important;
         -webkit-font-smoothing: antialiased;
       }
 
@@ -929,65 +951,40 @@ const CustomStyles = () => (
   </style>
 );
 
-// --- Random Sticker Spawn Helper (Avoids Carousel Ring & Top Selector) ---
-const getRandomStickerPosition = (w, h, existingPos = null) => {
-  if (w < 768) {
-    // Mobile layout: place stickers cleanly in the open space above and below the carousel ring
-    const maxOffsetX = Math.max(40, Math.round(w * 0.25));
-    const x = Math.round((Math.random() * 2 - 1) * maxOffsetX);
-    const useUpperBand = existingPos ? existingPos.y >= 0 : Math.random() < 0.5;
-    if (useUpperBand) {
-      const yMin = -Math.round(h * 0.24);
-      const yMax = -Math.round(h * 0.19);
-      const y = Math.round(yMin + Math.random() * (yMax - yMin));
-      return { x, y };
-    }
-    const yMin = Math.round(h * 0.17);
-    const yMax = Math.round(h * 0.21);
-    const y = Math.round(yMin + Math.random() * (yMax - yMin));
-    return { x, y };
+// --- Random Multi-Sticker Spawn Helper (4 Safe Quadrants Avoiding Ring, Pills & Controls) ---
+const getRandomStickerPositions = (w, h, count = 4) => {
+  const randRange = (min, max) => Math.round(min + Math.random() * (max - min));
+
+  const zones = w < 768
+    ? [
+        // Mobile: 4 clean non-overlapping quadrants above & below the carousel ring
+        { xMin: -w * 0.29, xMax: -w * 0.19, yMin: -h * 0.245, yMax: -h * 0.19 },
+        { xMin:  w * 0.19, xMax:  w * 0.29, yMin: -h * 0.245, yMax: -h * 0.19 },
+        { xMin: -w * 0.30, xMax: -w * 0.20, yMin:  h * 0.155, yMax:  h * 0.19 },
+        { xMin:  w * 0.20, xMax:  w * 0.30, yMin:  h * 0.155, yMax:  h * 0.19 },
+      ]
+    : [
+        // Desktop: 4 outer corners/quadrants clear of carousel ring, top domain pills, bottom footer & Grid View button
+        { xMin: -w * 0.43, xMax: -w * 0.31, yMin: -h * 0.33, yMax: -h * 0.25 },
+        { xMin:  w * 0.31, xMax:  w * 0.43, yMin: -h * 0.33, yMax: -h * 0.25 },
+        { xMin: -w * 0.42, xMax: -w * 0.24, yMin:  h * 0.27, yMax:  h * 0.37 },
+        { xMin:  w * 0.22, xMax:  w * 0.34, yMin:  h * 0.26, yMax:  h * 0.34 },
+      ];
+
+  // Shuffle zones so stickers appear in fresh positions on each load
+  const shuffled = [...zones];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
   }
 
-  const minX = -Math.round(w * 0.44);
-  const maxX = Math.round(w * 0.44);
-  const minY = -Math.round(h * 0.40);
-  const maxY = Math.round(h * 0.40);
-
-  // The 3D ring cards span across the horizontal center: height ~285px + sticker buffer
-  const ringBandHalfH = Math.min(230, Math.round(h * 0.26));
-  const ringBandHalfW = Math.round(w * 0.44);
-
-  for (let attempt = 0; attempt < 200; attempt++) {
-    const x = Math.round(minX + Math.random() * (maxX - minX));
-    const y = Math.round(minY + Math.random() * (maxY - minY));
-
-    // Exclude the entire carousel ring horizontal band (center + side perspective cards)
-    if (Math.abs(y) < ringBandHalfH && Math.abs(x) < ringBandHalfW) {
-      continue;
-    }
-
-    // Exclude top center domain selector
-    if (Math.abs(x) < 280 && y < -Math.round(h * 0.25)) {
-      continue;
-    }
-
-    // Exclude bottom title & indicators
-    if (Math.abs(x) < 260 && y > Math.round(h * 0.28)) {
-      continue;
-    }
-
-    // Ensure adequate separation between the two stickers
-    if (existingPos && Math.hypot(x - existingPos.x, y - existingPos.y) < 320) {
-      continue;
-    }
-
-    return { x, y };
-  }
-
-  // Fallback defaults
-  return existingPos 
-    ? { x: Math.round(w * 0.38), y: Math.round(h * 0.34) }
-    : { x: -Math.round(w * 0.38), y: Math.round(h * 0.34) };
+  return Array.from({ length: count }, (_, idx) => {
+    const z = shuffled[idx % shuffled.length];
+    return {
+      pos: { x: randRange(z.xMin, z.xMax), y: randRange(z.yMin, z.yMax) },
+      rot: Math.round(-16 + Math.random() * 32),
+    };
+  });
 };
 
 const PortfolioApp = () => {
@@ -1080,43 +1077,59 @@ const PortfolioApp = () => {
     }
   }, [activeProject]);
 
-  // Exactly 2 functional interactive stickers spawning randomly anywhere outside the ring
-  const [stickerPositions] = useState(() => {
+  // 4 functional interactive stickers spawning across safe zones outside the ring
+  const [stickerPlacements] = useState(() => {
     const w = typeof window !== 'undefined' ? window.innerWidth : 1200;
     const h = typeof window !== 'undefined' ? window.innerHeight : 800;
-    const pos1 = getRandomStickerPosition(w, h, null);
-    const pos2 = getRandomStickerPosition(w, h, pos1);
-    const rot1 = Math.round(-18 + Math.random() * 36);
-    const rot2 = Math.round(-18 + Math.random() * 36);
-    return { pos1, pos2, rot1, rot2 };
+    return getRandomStickerPositions(w, h, 4);
   });
 
   const stickerConfigs = useMemo(() => {
-    const otherWorksW = isMobile ? Math.round(Math.min(150, viewport.w * 0.37)) : 320;
-    const instagramW = isMobile ? Math.round(Math.min(132, viewport.w * 0.33)) : 280;
+    const primaryW = isMobile ? Math.round(Math.min(138, viewport.w * 0.34)) : 270;
+    const secondaryW = isMobile ? Math.round(Math.min(124, viewport.w * 0.31)) : 245;
     return [
-      // Sticker 1: Other Works (Spawns randomly outside ring, routes to other works)
+      // Sticker 1: Other Works (Routes to Other Works page)
       {
         id: 'sticker-other-works',
         imageSrc: '/stickers/other-works-sticker.png',
-        width: otherWorksW,
-        rotate: stickerPositions.rot1,
+        width: primaryW,
+        rotate: stickerPlacements[0].rot,
         finish: 'holo',
-        initialPosition: stickerPositions.pos1,
+        initialPosition: stickerPlacements[0].pos,
         onClick: () => setView('other-works'),
       },
-      // Sticker 2: Instagram (Spawns randomly outside ring, redirects to @_vnsshh)
+      // Sticker 2: Instagram (Redirects to @_vnsshh)
       {
         id: 'sticker-instagram',
         imageSrc: '/stickers/instagram-sticker.png',
-        width: instagramW,
-        rotate: stickerPositions.rot2,
+        width: secondaryW,
+        rotate: stickerPlacements[1].rot,
         finish: 'gloss',
-        initialPosition: stickerPositions.pos2,
+        initialPosition: stickerPlacements[1].pos,
         onClick: () => window.open('https://www.instagram.com/_vnsshh', '_blank', 'noopener,noreferrer'),
+      },
+      // Sticker 3: BSMNT (Redirects to https://www.instagram.com/bsmnt.ind)
+      {
+        id: 'sticker-bsmnt',
+        imageSrc: '/stickers/bsmnt-sticker.png',
+        width: primaryW,
+        rotate: stickerPlacements[2].rot,
+        finish: 'holo',
+        initialPosition: stickerPlacements[2].pos,
+        onClick: () => window.open('https://www.instagram.com/bsmnt.ind', '_blank', 'noopener,noreferrer'),
+      },
+      // Sticker 4: CV (Redirects to Google Drive CV)
+      {
+        id: 'sticker-cv',
+        imageSrc: '/stickers/cv-sticker.png',
+        width: secondaryW,
+        rotate: stickerPlacements[3].rot,
+        finish: 'gloss',
+        initialPosition: stickerPlacements[3].pos,
+        onClick: () => window.open('https://drive.google.com/file/d/1RRHD995OhDB1718YBeK-jeGrsEcpa1p9/view?usp=sharing', '_blank', 'noopener,noreferrer'),
       }
     ];
-  }, [stickerPositions, isMobile, viewport.w]);
+  }, [stickerPlacements, isMobile, viewport.w]);
 
   const dynamicBoxShadow = "inset 1.5px 1.5px 0px rgba(255, 255, 255, 0.9), 0px 32px 64px -12px rgba(0, 0, 0, 0.55), 0px 16px 30px -8px rgba(0, 0, 0, 0.38)";
 
@@ -1132,6 +1145,21 @@ const PortfolioApp = () => {
   }, [isMobile, layoutMode]);
 
   const effectiveLayoutMode = isMobile ? '3d' : layoutMode;
+
+  const PAPER_FLIPS = ['scale(1, 1)', 'scale(-1, 1)', 'scale(1, -1)', 'scale(-1, -1)'];
+  const [paperFlip, setPaperFlip] = useState(() => PAPER_FLIPS[Math.floor(Math.random() * PAPER_FLIPS.length)]);
+  const isFirstPaperMount = useRef(true);
+
+  useEffect(() => {
+    if (isFirstPaperMount.current) {
+      isFirstPaperMount.current = false;
+      return;
+    }
+    setPaperFlip((prev) => {
+      const choices = PAPER_FLIPS.filter((f) => f !== prev);
+      return choices[Math.floor(Math.random() * choices.length)];
+    });
+  }, [view, activeProject?.id, activeDomain, effectiveLayoutMode]);
 
   useEffect(() => {
     if (view !== 'home' && view !== 'other-works') {
@@ -1223,6 +1251,19 @@ const PortfolioApp = () => {
       <MaterialSymbolsLink />
       <CustomStyles />
       <MickeyCursor />
+
+      {/* Paper Texture Layer (Behind Interactive Grid, 10% Opacity, Randomly Flips Per Page) */}
+      <div
+        className="fixed inset-0 z-0 pointer-events-none"
+        style={{
+          backgroundImage: "url('/textures/Texturelabs_Paper_143S.jpg')",
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          backgroundRepeat: 'no-repeat',
+          opacity: 0.1,
+          transform: paperFlip,
+        }}
+      />
 
       {/* Interactive Grid Canvas Background */}
       <InteractiveGrid />
@@ -1436,6 +1477,25 @@ const PortfolioApp = () => {
                 </motion.div>
               )}
 
+              {/* Subtle Hint Between Carousel Ring & Bottom Footer */}
+              {effectiveLayoutMode === '3d' && (
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: hasLoaded ? 0.65 : 0 }}
+                  transition={{ delay: 1.9, duration: 0.6 }}
+                  className="absolute top-[79.5%] md:top-[76.5%] inset-x-0 mx-auto -translate-y-1/2 z-30 pointer-events-none select-none text-center px-4 w-full max-w-xs md:max-w-md"
+                >
+                  <span
+                    className="block text-[9.5px] md:text-[11px] font-extrabold uppercase text-zinc-400 leading-snug"
+                    style={{ fontFamily: "'Manrope', sans-serif", fontWeight: 800, letterSpacing: '0.14em' }}
+                  >
+                    try playing with
+                    <br />
+                    the stickers :)
+                  </span>
+                </motion.div>
+              )}
+
               {/* Bottom Carousel Navigation Footer */}
               {effectiveLayoutMode === '3d' && (
                 <motion.div 
@@ -1610,22 +1670,7 @@ const PortfolioApp = () => {
           )}
 
           {view === 'about' && (
-            <motion.div 
-              key="about"
-              initial={{ opacity: 0, scale: 0.98 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0 }}
-              className="min-h-screen w-full max-w-4xl mx-auto px-6 py-40 relative z-10"
-            >
-               <button onClick={() => setView('home')} className="mb-16 opacity-40 hover:opacity-100 transition-opacity flex items-center gap-4 text-xs font-black uppercase tracking-widest group pointer-events-auto">
-                 <Icon name="arrow_back" size={32} className="group-hover:-translate-x-1 transition-transform" /> Back
-               </button>
-               <h2 className="text-7xl font-black mb-16 tracking-normal text-zinc-900">Vansh Laddha.</h2>
-               <div className="grid md:grid-cols-2 gap-16 text-xl text-zinc-500 leading-relaxed font-black tracking-normal">
-                  <p>Multidisciplinary designer and developer bridging the gap between aesthetics and performance.</p>
-                  <p>Exploring the boundaries of interactive digital experiences from India.</p>
-               </div>
-            </motion.div>
+            <AboutSection onBack={() => { setView('home'); window.scrollTo(0, 0); }} />
           )}
 
           {view === 'other-works' && (
@@ -1833,9 +1878,6 @@ const HomeRingNameCard = ({ isCenter, dynamicBoxShadow }) => {
       <HoloHighlightOverlay tilt={tilt} active={isCenter} />
 
       <Icon name="north_east" size={48} className="absolute top-6 right-6 text-zinc-400 group-hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all duration-300 pointer-events-none z-10" />
-      <h1 className="gothic-text text-3xl md:text-5xl select-none text-center relative z-10 drop-shadow-[0_2px_10px_rgba(255,255,255,0.8)]" style={{ transform: 'translateZ(60px)' }}>
-        Vansh<br/>Laddha
-      </h1>
       <motion.div
         animate={{ opacity: isCenter ? 0 : 0.45 }}
         className="absolute inset-0 bg-white pointer-events-none rounded-2xl md:rounded-3xl"
@@ -1881,9 +1923,6 @@ const GridNameCard = ({ dynamicBoxShadow }) => {
       <HoloHighlightOverlay tilt={tilt} active={true} />
 
       <Icon name="north_east" size={24} className="absolute top-3 right-3 text-zinc-400 group-hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all duration-300 pointer-events-none z-10" />
-      <h1 className="gothic-text text-xl md:text-2xl select-none text-center relative z-10 drop-shadow-[0_2px_8px_rgba(255,255,255,0.8)]" style={{ transform: 'translateZ(40px)' }}>
-        Vansh<br/>Laddha
-      </h1>
     </motion.div>
   );
 };
@@ -1942,6 +1981,154 @@ const ProjectCardCover = ({ project, isCenter, dynamicShadow, gridMode = false }
         style={{ transform: 'translateZ(55px)' }}
         transition={{ duration: 0.3 }}
       />
+    </motion.div>
+  );
+};
+
+// --- About Me Section Data & Editorial Component ---
+const ABOUT_DOMAINS = [
+  'Service & Systems Design',
+  'UI/UX & Interaction Design',
+  'Visual Identity & Packaging',
+  '3D Game Design & Economies',
+  'Interactive Media & Visuals',
+  'Editorial & Illustration',
+];
+
+const ABOUT_TOOLS = [
+  { name: 'Figma', IconComp: Figma },
+  { name: 'Illustrator', IconComp: PenTool },
+  { name: 'Photoshop', IconComp: ImageIcon },
+  { name: 'After Effects', IconComp: Film },
+  { name: 'Blender', IconComp: Box },
+  { name: 'Godot', IconComp: Gamepad2 },
+  { name: 'TouchDesigner', IconComp: Sparkles },
+  { name: 'React', IconComp: Code2 },
+  { name: 'Tailwind CSS', IconComp: Palette },
+  { name: 'GitHub', IconComp: Github },
+  { name: 'Terminal', IconComp: Terminal },
+  { name: 'AI & Prototyping', IconComp: Cpu },
+];
+
+const ABOUT_PROFILE_IMAGE = null; // Place image in public/about/profile.png and set to '/about/profile.png'
+
+const AboutSection = ({ onBack }) => {
+  return (
+    <motion.div
+      key="about"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.35 }}
+      className="min-h-screen w-full max-w-2xl mx-auto px-6 pt-24 md:pt-28 pb-32 relative z-10"
+    >
+      {/* Top Back Navigation */}
+      <button
+        onClick={onBack}
+        className="flex items-center gap-3 text-xs font-black uppercase tracking-widest mb-8 md:mb-10 opacity-60 hover:opacity-100 transition-opacity group pointer-events-auto"
+      >
+        <Icon name="arrow_back" size={22} className="group-hover:-translate-x-1 transition-transform" /> Back to Carousel
+      </button>
+
+      {/* Hero: Top Photo / Illustration Slot + Centered Intro */}
+      <div className="min-h-[62vh] flex flex-col items-center justify-center text-center py-8">
+        {/* Reserved Photo / Illustration Container */}
+        <div className="relative mb-8 flex items-center justify-center">
+          <div className="w-28 h-28 md:w-32 md:h-32 rounded-full overflow-hidden border border-zinc-200 bg-zinc-50/90 shadow-[0_12px_30px_-8px_rgba(0,0,0,0.12)] flex items-center justify-center relative">
+            {ABOUT_PROFILE_IMAGE ? (
+              <img
+                src={ABOUT_PROFILE_IMAGE}
+                alt="Vansh Laddha"
+                className="w-full h-full object-cover select-none"
+              />
+            ) : (
+              <div className="w-full h-full flex flex-col items-center justify-center border-2 border-dashed border-zinc-300/80 rounded-full text-zinc-400">
+                <Icon name="face" size={32} className="text-zinc-300" />
+              </div>
+            )}
+          </div>
+
+          {/* Speech Bubble Pill */}
+          <div className="hidden sm:flex items-center bg-white px-4 py-2 rounded-2xl rounded-bl-sm border border-zinc-200/90 shadow-[0_10px_25px_-6px_rgba(0,0,0,0.1)] ml-4 -mt-10 select-none">
+            <span className="about-prose text-xs font-semibold text-zinc-700 whitespace-nowrap">
+              IDC, IIT Bombay
+            </span>
+          </div>
+        </div>
+
+        <h2 className="title-font text-4xl sm:text-5xl md:text-[52px] font-extrabold text-zinc-900 mb-7 leading-tight">
+          Hi, I&apos;m Vansh.
+        </h2>
+
+        <p className="about-prose text-left text-[17px] sm:text-[19px] md:text-[21px] leading-[1.6] text-zinc-800 max-w-xl mx-auto">
+          I&apos;m a multidisciplinary designer at IDC School of Design, IIT Bombay. I love crafting digital products, visual systems, and interactive experiences with strong personality in how they look, move, and respond — bridging UI/UX, service design, brand packaging, 3D games, and real-time visuals.
+        </p>
+      </div>
+
+      {/* On-Scroll Section 1: Domains I Work In */}
+      <motion.section
+        initial={{ opacity: 0, y: 24 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.2 }}
+        transition={{ duration: 0.5, ease: 'easeOut' }}
+        className="border-t border-zinc-200/90 pt-9 mt-12 md:mt-16"
+      >
+        <h3 className="title-font text-xs md:text-sm font-extrabold uppercase tracking-wider text-zinc-500 mb-6">
+          Domains I work in
+        </h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-3.5">
+          {ABOUT_DOMAINS.map((domain) => (
+            <div key={domain} className="flex items-center gap-3 text-zinc-900">
+              <span className="text-red-500 font-bold text-base leading-none select-none">→</span>
+              <span className="about-prose text-[15px] md:text-base font-semibold text-zinc-800">
+                {domain}
+              </span>
+            </div>
+          ))}
+        </div>
+      </motion.section>
+
+      {/* On-Scroll Section 2: Tools I Use with Icons */}
+      <motion.section
+        initial={{ opacity: 0, y: 24 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.2 }}
+        transition={{ duration: 0.5, ease: 'easeOut' }}
+        className="border-t border-zinc-200/90 pt-9 mt-12 md:mt-14"
+      >
+        <h3 className="title-font text-xs md:text-sm font-extrabold uppercase tracking-wider text-zinc-500 mb-6">
+          Tools I use
+        </h3>
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-x-6 gap-y-5">
+          {ABOUT_TOOLS.map(({ name, IconComp }) => (
+            <div
+              key={name}
+              className="flex items-center gap-2.5 text-zinc-800 group"
+            >
+              <div className="w-8 h-8 rounded-lg bg-zinc-100/90 border border-zinc-200/80 flex items-center justify-center shrink-0 text-zinc-900 group-hover:bg-zinc-900 group-hover:text-white transition-colors">
+                <IconComp size={16} strokeWidth={2.2} />
+              </div>
+              <span className="about-prose text-sm md:text-[15px] font-semibold text-zinc-800 truncate">
+                {name}
+              </span>
+            </div>
+          ))}
+        </div>
+      </motion.section>
+
+      {/* Bottom Go Back Pill */}
+      <div className="pt-16 text-center">
+        <button
+          data-cursor-finger="true"
+          data-pill="true"
+          onClick={onBack}
+          style={{ backgroundColor: '#ffffff' }}
+          className="text-zinc-900 font-black tracking-wider text-[11px] md:text-xs uppercase bg-white px-6 py-3 rounded-full shadow-[0_16px_36px_-6px_rgba(0,0,0,0.2),0_4px_12px_rgba(0,0,0,0.08),inset_0_1.5px_1px_rgba(255,255,255,1),inset_0_-1px_1px_rgba(0,0,0,0.04)] border border-zinc-200/90 hover:scale-105 active:scale-95 transition-transform inline-flex items-center gap-2"
+        >
+          <Icon name="arrow_back" size={16} className="text-zinc-900" />
+          <span>Go back</span>
+        </button>
+      </div>
     </motion.div>
   );
 };
